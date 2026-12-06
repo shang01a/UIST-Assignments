@@ -10,63 +10,45 @@ public class Timer : MonoBehaviour
     public GameObject redBlob;
     public InputField numberInput;
 
-    public bool flashingOn;
+    public bool flashingOn = false;
 
+    private float elapsedTime = 0f;
 
-    private float time = 10.0f;
-    private bool timeIsUp;
-
-    private float timeUntilBlob = 0.1f;
-    private bool blobActive = false;
-
-
-    private void Start()
+    void Start()
     {
-        if (flashingOn)
-        {
-            StartCoroutine("Blink");
-        }
-    }
+        // Disable the flashing effect and hide the red object
+        flashingOn = false;
 
-    private IEnumerator Blink()
-    {
-        yield return new WaitForSeconds(timeUntilBlob);
-        if (blobActive)
-        {
+        if (redBlob != null)
             redBlob.SetActive(false);
-            blobActive = false;
-        }
-        else
-        {
-            redBlob.SetActive(true);
-            blobActive = true;
-        }
-        timeUntilBlob = 0.1f;
-        if (flashingOn)
-        {
-            StartCoroutine("Blink");
-        }
-    }
 
-    public void ResetTimer()
-    {
-        time = 10.0f;
-        timeIsUp = false;
+        // Hide the timeout message
+        if (alert != null)
+            alert.SetActive(false);
+
+        if (timer != null)
+            timer.text = "0";
     }
 
     void Update()
     {
-        if (!timeIsUp)
-        {
-            time -= Time.deltaTime;
-            timer.text = Mathf.FloorToInt(time).ToString();
-            if (time <= 0)
-            {
-                alert.SetActive(true);
-                timer.text = "0";
-                numberInput.text = "";
-                timeIsUp = true;
-            }
-        }
+        // Count the elapsed time without limiting the player
+        elapsedTime += Time.deltaTime;
+
+        if (timer != null)
+            timer.text = Mathf.FloorToInt(elapsedTime).ToString();
+    }
+
+    public void ResetTimer()
+    {
+        // Reset the elapsed time when starting again
+        elapsedTime = 0f;
+
+        if (timer != null)
+            timer.text = "0";
+
+        if (alert != null)
+            alert.SetActive(false);
     }
 }
+
