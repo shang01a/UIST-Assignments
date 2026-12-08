@@ -7,26 +7,44 @@ public class MagicSpell : MonoBehaviour
 
     void Update()
     {
-        if (Input.GetKeyDown(Settings.instance.GetMagicKey()))
+        // Ignore gameplay input while paused
+        if (Time.timeScale == 0f)
+            return;
+
+        // Process spell only when assigned key is pressed
+        if (!Input.GetKeyDown(Settings.instance.GetMagicKey()))
+            return;
+
+        GhostController controller = GhostController.instance;
+
+        // Explain missed spell without changing score
+        if (!GhostIsInView())
         {
-            if (!GhostController.instance.GhostShouldBePhotographed())
-            {
-                if (GhostIsInView())
-                {
-                    GhostController.instance.points++;
-                    GhostController.instance.DeactivateGhost();
-                }
-            }
-            else
-            {
-                if (GhostIsInView())
-                {
-                    GhostController.instance.points--;
-                    GhostController.instance.DeactivateGhost();
-                }
-            }
-            GetComponent<AudioSource>().Play();
+            controller.ReportAction(
+                "No ghost targeted. Aim at the ghost.", 0);
+            return;
         }
+
+        // Magic is correct action for ghosts with horns
+        // ReportAction updates both score and visible feedback
+        if (!controller.GhostShouldBePhotographed())
+        {
+            controller.ReportAction("Ghost banished! +1", 1);
+        }
+        else
+        {
+            controller.ReportAction(
+                "Wrong action. Photograph ghosts without horns. -1", -1);
+        }
+
+        // Hit resolves current encounter (even if action was incorrect)
+        controller.DeactivateGhost();
+
+        // Play action sound if AudioSource is available
+        AudioSource sound = GetComponent<AudioSource>();
+
+        if (sound != null)
+            sound.Play();
     }
 
     public bool GhostIsInView()

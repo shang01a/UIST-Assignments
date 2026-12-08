@@ -44,8 +44,8 @@ public class Settings : MonoBehaviour
 
     void OnEnable()
     {
-        rotationLeftText.text = GetRotationRightKey().ToString();
-        rotationRightText.text = GetRotationLeftKey().ToString();
+        rotationLeftText.text = GetRotationLeftKey().ToString();
+        rotationRightText.text = GetRotationRightKey().ToString();
         pictureText.text = GetPictureKey().ToString();
         magicText.text = GetMagicKey().ToString();
     }
@@ -54,7 +54,17 @@ public class Settings : MonoBehaviour
     {
         if (Input.GetKeyDown(KeyCode.S))
         {
-            settingsCanvas.SetActive(true);
+            // Toggle settings and pause or resume game
+            bool open = !settingsCanvas.activeSelf;
+            settingsCanvas.SetActive(open);
+            Time.timeScale = open ? 0f : 1f;
         }
+    }
+
+    public void CloseSettings()
+    {
+        // Close settings and resume game
+        settingsCanvas.SetActive(false);
+        Time.timeScale = 1f;
     }
 }

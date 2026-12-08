@@ -1,5 +1,6 @@
 ﻿using UnityEngine;
 using UnityEngine.UI;
+using System.Collections;
 
 public class GhostController : MonoBehaviour
 {
@@ -27,9 +28,58 @@ public class GhostController : MonoBehaviour
     public float points = 0;
     public float ghostSpeed = 0.6f;
 
+    [Header("Interaction feedback")]
+    public Text scoreText;
+    public Text feedbackText;
+
+    // Keep reference so new message can replace previous one
+    private Coroutine feedbackRoutine;
+
+    public void ReportAction(string message, int scoreChange)
+    {
+        // Update score for this action
+        // Missed shot adds zero points
+        points += scoreChange;
+        UpdateScoreText();
+
+        // Cancel previous message timer so it cannot clear newer message
+        if (feedbackRoutine != null)
+            StopCoroutine(feedbackRoutine);
+
+        feedbackRoutine = StartCoroutine(ShowFeedback(message));
+    }
+
+    private void UpdateScoreText()
+    {
+        if (scoreText != null)
+            scoreText.text = "Score: " + points.ToString("0");
+    }
+
+    private IEnumerator ShowFeedback(string message)
+    {
+        // Avoid error if UI text has not been assigned in Inspector
+        if (feedbackText == null)
+            yield break;
+
+        // Describe result in text so players do not have to rely on sound
+        feedbackText.text = message;
+
+        // Leave enough time to read message before clearing it
+        yield return new WaitForSeconds(4f);
+
+        feedbackText.text = "";
+        feedbackRoutine = null;
+    }
+
     public void Start()
     {
         instance = this;
+
+        // Display initial score and remove any placeholder feedback
+        UpdateScoreText();
+
+        if (feedbackText != null)
+            feedbackText.text = "";
     }
 
     public void SetSpawning(bool b)
@@ -85,15 +135,17 @@ public class GhostController : MonoBehaviour
             currentGhost.transform.Translate(Vector3.forward * ghostSpeed * Time.deltaTime);
 
             ghostTimer -= Time.deltaTime;
-            if(ghostTimer <= 0)
+            if (ghostTimer <= 0)
             {
-                if(lastGhost == Ghost.ghostWithHorns)
+                // Preserve original scoring rules and explain result
+                if (lastGhost == Ghost.ghostWithHorns)
                 {
-                    points += 1;
+                    ReportAction("Horned ghost avoided. +1", 1);
                 }
                 else
                 {
-                    points -= 1;                  
+                    ReportAction(
+                        "Ghost disappeared before a photo was taken. -1", -1);
                 }
 
                 DeactivateGhost();
